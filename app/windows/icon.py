@@ -1,10 +1,21 @@
-"""python3 icon.py εικόνα.png έξοδος.syso : εικονίδιο του .exe (πόρος COFF για amd64)"""
+"""python3 icon.py εικόνα.png έξοδος.syso έκδοση : εικονίδιο και στοιχεία εκδότη του .exe (πόροι COFF για amd64)"""
 import sys,io,struct
 from PIL import Image
 im=Image.open(sys.argv[1]).convert('RGBA'); P=[]
 for s in(16,32,48,64,128,256): b=io.BytesIO(); im.resize((s,s),Image.LANCZOS).save(b,'PNG'); P.append((s,b.getvalue()))
 grp=struct.pack('<HHH',0,1,len(P))+b''.join(struct.pack('<BBBBHHIH',s%256,s%256,0,0,1,32,len(b),i+1) for i,(s,b) in enumerate(P))
-items=[(3,i+1,b) for i,(s,b) in enumerate(P)]+[(14,1,grp)]
+# στοιχεία έκδοσης (VERSIONINFO): Ιδιότητες > Λεπτομέρειες στα Windows
+V=[int(x) for x in sys.argv[3].split('.')]; V=(V+[0]*4)[:4]
+pad=lambda b:b+b'\0'*(-len(b)%4)
+def node(key,val=b'',kids=(),text=0):
+    h=pad(b'\0'*6+(key+'\0').encode('utf-16le'))+val
+    for k in kids: h=pad(h)+k
+    return struct.pack('<HHH',len(h),len(val)//2 if text else len(val),text)+h[6:]
+st=lambda k,v:node(k,(v+'\0').encode('utf-16le'),text=1)
+N='Κωνσταντινούπολη 1452'; info={'CompanyName':'Dimitris','FileDescription':N,'FileVersion':sys.argv[3],'InternalName':'Constantinople1452','LegalCopyright':'© 2026 Dimitris','OriginalFilename':'Constantinople1452-Windows.exe','ProductName':N,'ProductVersion':sys.argv[3]}
+ms,ls=V[0]<<16|V[1],V[2]<<16|V[3]
+ver=node('VS_VERSION_INFO',struct.pack('<13I',0xFEEF04BD,0x10000,ms,ls,ms,ls,0x3f,0,0x40004,1,0,0,0),[node('StringFileInfo',kids=[node('040904B0',kids=[st(k,v) for k,v in info.items()],text=1)],text=1),node('VarFileInfo',kids=[node('Translation',struct.pack('<HH',0x409,1200))],text=1)])
+items=[(3,i+1,b) for i,(s,b) in enumerate(P)]+[(14,1,grp),(16,1,ver)]
 dirh=lambda n:struct.pack('<IIHHHH',0,0,0,0,0,n); types={}
 for t,i,b in items: types.setdefault(t,[]).append((i,b))
 off=16+8*len(types); L2={}; 
