@@ -121,12 +121,6 @@ export const fight={
     if(isAtk(f)&&h.kind=='light'&&h.hold&&f.at>.2&&!f.hitDone&&f.at<CLIP[f.act].hit){if(h.st>3){this.spend(COST.heavy);f.play('over',1.25);f.at=.10;h.kind='heavy';h.ch=0;h.sw++;}else h.hold=false;}
     if(h.kind=='heavy'&&f.act=='over'&&!f.hitDone){if(f.at>=.29&&h.hold&&h.ch<1.5){f.rate=0;const c=h.ch;h.ch+=dt;if(c<FULL&&h.ch>=FULL){const p=f.w.w(f.w.head);this.S.tone(1250,'sine',.10,.28,p,1500,.004,.4);this.fx.burst('spark',[p[0],p[1]+.35,p[2]],7,1.6);}}else if(f.rate==0)f.rate=1.2;}
   },
-  bowTick(i,busy,aiming,ml,dt){
-    const h=this.hero,f=h.f;this.$('.x').style.opacity=aiming&&!this.film?1:0;
-    if(i.held&&!busy){if(!h.draw){h.draw=true;h.dt0=0;f.play('aim');this.S.noise(300,4,.10,.5,'bandpass',[f.x,f.y+1.3,f.z],520,.2,0);}h.dt0+=dt;let ap=null;if(i.aimAt){const q=i.aimAt.f,tt=hyp(q.x-f.x,q.z-f.z)/46;ap={p:[q.x+q.vx*tt,q.y+1.1,q.z+q.vz*tt]};}else ap=this.aimPoint();h.ap=ap;const g=[f.x,f.y+1.46,f.z],v=this.aimV(g,ap.p,50);f.aim=damp(f.aim,Math.atan2(v[1],hyp(v[0],v[2])),14,dt);this.$('.x').style.transform=`scale(${THREE.MathUtils.lerp(1.7,.8,Math.min(1,h.dt0/.55))})`;this.$('.x').style.borderColor=ap.hit?'#ff9b6a':'#fffc';}
-    else if(h.draw){h.draw=false;if(h.dt0>.42&&h.ap){const a=f.w.w(f.w.bowG);a[1]+=.03;let b=h.ap.p;if(h.ap.hit){const q=h.ap.hit.f,tt=hyp(q.x-a[0],q.z-a[2])/50;b=[q.x+q.vx*tt,b[1],q.z+q.vz*tt];}const o=this.fire(a,b,'byz',50,i.ai?.35:.05,false,h);this.last=o;this.shots++;this.S.bow(a,1);f.play('loose');}else f.stop();}
-    if(!h.draw)f.aim=damp(f.aim,0,8,dt);
-  },
   // ο ήρωας στην ταινία: διαβάζει τον αντίπαλο αλλά κάνει και λάθη
   duelAI(i,t){
     const h=this.hero,f=h.f,dx=t.f.x-f.x,dz=t.f.z-f.z,d=hyp(dx,dz),inc=this.threat(),a=isAtk(f);i.yaw=Math.atan2(-dz,dx);
@@ -181,7 +175,7 @@ export const fight={
   // ---------- σημάδια πάνω από τους αντιπάλους
   marks(){
     const W=this.w;if(!this.mk){this.mk=[];for(let i=0;i<4;i++){const e=document.createElement('div');e.className='mk';e.innerHTML='<i></i><b></b><u></u>';W.append(e);this.mk.push(e);}}
-    const L=[];if(!this.film&&!this.cine&&!this.over&&!this.shot){const h=this.hero;for(const u of this.units){if(u.team!='sel'||u.dead||u.air||u.foe!==h)continue;const d=hyp(u.f.x-h.f.x,u.f.z-h.f.z);if(d>4.6)continue;const at=isAtk(u.f)&&!u.f.hitDone;if(at||u.gd||u.stun>.15)L.push([at?left(u):5+d,u,at]);}L.sort((a,b)=>a[0]-b[0]);}
+    const L=[];if(!this.film&&!this.cine&&!this.over&&!this.shot){const h=this.hero;for(const u of this.units){if(u.team!='sel'||u.dead||u.air||u.foe!==h)continue;const d=hyp(u.f.x-h.f.x,u.f.z-h.f.z);if(d>4.6)continue;const at=isAtk(u.f)&&!u.f.hitDone;if(at||u.gd||u.stun>.15)L.push([at?left(u):5+d,u,at]);}for(const u of this.aimedBy())L.push([Math.max(0,(.73-u.f.at)/.55+hyp(u.f.x-h.f.x,u.f.z-h.f.z)/42),u,true]);L.sort((a,b)=>a[0]-b[0]);}
     const v=this.mv??=new THREE.Vector3(),w=innerWidth,H=innerHeight;
     this.mk.forEach((e,n)=>{const q=L[n];if(!q){if(e.on){e.on=false;e.style.opacity=0;}return;}const [t,u,at]=q,f=u.f,p=f.w.head?f.w.w(f.w.head):[f.x,f.y+1.7,f.z];v.set(p[0],p[1]+.36,p[2]).project(this.cam);let x=(v.x*.5+.5)*w,y=(.5-v.y*.5)*H;const back=v.z>1;if(back){x=v.x>0?0:w;y=H*.6;}x=cl(x,46,w-46);y=cl(y,H*.12,H*.8);
       e.on=true;e.style.opacity=1;e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;const c='mk '+(at?(u.kind=='crush'?'red':t<PARRY?'now':'inc'):u.stun>.15?'open':'grd');if(e.className!=c)e.className=c;
