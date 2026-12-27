@@ -57,13 +57,15 @@ function camera(dt){const b=bike,sp=Math.hypot(b.vx,b.vz),vd=sp>2.5&&b.spd>0?Mat
 // ---- μάχη
 const war=new Battle({music:(v,t)=>Music.to(v,t),light:n=>light(n),scene,cam,world,post,gt:G.time,arena:()=>SP[1][1](),leave:()=>warLeave(),lock:()=>warLock()});
 function warLock(){if(!war.on||war.film)return;try{const p=cv.requestPointerLock?.();p?.catch?.(()=>{});}catch(e){}}
-function warDown(e){if(war.cine||war.over)return;if(document.pointerLockElement!==cv)warLock();if(e.button==0){war.K.atk=true;war.K.lmb=true;}if(e.button==2)war.K.rmb=true;}
-addEventListener('pointerup',e=>{if(e.button==0)war.K.lmb=false;if(e.button==2)war.K.rmb=false;});addEventListener('contextmenu',e=>{if(war.on)e.preventDefault();});
-addEventListener('mousemove',e=>{if(!war.on||war.film||war.cine||paused)return;if(document.pointerLockElement===cv||e.buttons){const k=war.bow&&war.hero?.draw?.0013:.0024;war.cy-=cl(e.movementX,-200,200)*k;war.cp=cl(war.cp-cl(e.movementY,-200,200)*k,-.95,.6);}});
+function warDown(e){if(war.cine||war.over)return;if(document.pointerLockElement!==cv)warLock();}
+// mousedown και όχι pointerdown: το δεύτερο κουμπί δεν βγάζει δικό του pointerdown όταν κρατάς το πρώτο
+let ctrlB=false;addEventListener('mousedown',e=>{if(!war.on||war.cine||war.over||paused||e.target!==cv)return;if(e.button==2||e.button==0&&e.ctrlKey){war.K.rmb=true;ctrlB=e.button==0;}else if(e.button==0){war.K.atk=true;war.K.lmb=true;}});
+addEventListener('mouseup',e=>{if(e.button==0){war.K.lmb=false;if(ctrlB){war.K.rmb=false;ctrlB=false;}}if(e.button==2)war.K.rmb=false;});addEventListener('contextmenu',e=>{if(war.on)e.preventDefault();});
+addEventListener('mousemove',e=>{if(!war.on||war.film||war.cine||paused)return;if(document.pointerLockElement===cv||e.buttons){const k=war.bow&&war.hero?.draw?.0013:.0024;if(Math.abs(e.movementX)>1)war.lookT=performance.now();war.cy-=cl(e.movementX,-200,200)*k;war.cp=cl(war.cp-cl(e.movementY,-200,200)*k,-.95,.6);}});
 document.addEventListener('pointerlockchange',()=>{if(war.on&&!document.pointerLockElement&&!war.film&&!war.cine&&!war.over&&!war.relock&&!paused)pause(true);war.relock=false;});
-function warKey(e,v){const m={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',ShiftLeft:'shift',ShiftRight:'shift',KeyL:'rmb'}[e.code];if(m){war.K[m]=v;e.preventDefault();}if(e.code=='KeyJ'){war.K.lmb=v;if(v&&!e.repeat)war.K.atk=true;}if(!v||e.repeat)return;
+function warKey(e,v){const m={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',ShiftLeft:'shift',ShiftRight:'shift',KeyL:'rmb',KeyF:'rmb'}[e.code];if(m){war.K[m]=v;e.preventDefault();}if(e.code=='KeyJ'){war.K.lmb=v;if(v&&!e.repeat)war.K.atk=true;}if(!v||e.repeat)return;
   if(e.code=='Space'||e.code=='Enter'){e.preventDefault();if(e.code=='Space'&&!war.cine&&!war.over)war.K.space=true;}
-  if(e.code=='KeyQ'&&war.cine){war.skip();return;}if(e.code=='KeyE')war.K.e=true;if(e.code=='KeyQ'&&war.mode=='wall'&&!war.cine&&!war.film)war.setBow(!war.bow);if(e.code=='KeyV'&&!war.cine&&!war.over){war.relock=true;war.toggleFilm();}if(e.code=='Escape'||e.code=='KeyP')pause(!paused);if(e.code=='KeyF')$('#fps').hidden=!$('#fps').hidden;}
+  if(e.code=='KeyQ'&&war.cine){war.skip();return;}if(e.code=='KeyE')war.K.e=true;if(e.code=='KeyQ'&&war.mode=='wall'&&!war.cine&&!war.film)war.setBow(!war.bow);if(e.code=='KeyV'&&!war.cine&&!war.over){war.relock=true;war.toggleFilm();}if(e.code=='Escape'||e.code=='KeyP')pause(!paused);if(e.code=='KeyB')$('#fps').hidden=!$('#fps').hidden;}
 // ήχος: 0 όλα, 1 χωρίς μουσική, 2 σίγαση
 let sm=+(localStorage.getItem('cp1452s')??0),dozing=false;const actx=()=>snd?.c||war.S?.c||ac0;
 function bikeOn(v){if(!snd||snd.plug===v)return;snd.plug=v;if(v){snd.out.connect(snd.cp);snd.amb.play().catch(()=>{});}else{snd.out.disconnect();snd.amb.pause();}}
