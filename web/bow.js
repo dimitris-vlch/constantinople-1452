@@ -4,7 +4,7 @@ import {R} from './siege.js';
 import {CLIP} from './army.js';
 const {clamp:cl,damp,lerp}=THREE.MathUtils,hyp=Math.hypot,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),sst=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const FULL=.95,BEST=.45,TIRE=1.9;        // πλήρες τέντωμα, παράθυρο τέλειας βολής μετά από αυτό, πότε τρέμει το χέρι
-const speed=p=>30+34*p,FIRES=5;
+const speed=p=>30+34*p,FIRES=6;
 export const bow={
   // μπροστά στα ξύλα και κοιτώντας έξω: ο ήρωας σκύβει πάνω από το οχύρωμα
   front(){if(this.mode!='wall')return false;const f=this.hero.f,[d,l]=this.siege.L(f.x,f.z);return d>20.4&&l>-6.6&&l<4.5&&Math.abs(wrap(this.cy-this.siege.out))<2.1;},
@@ -17,6 +17,7 @@ export const bow={
       const t=k/v,lx=ex+u.f.vx*t,lz=ez+u.f.vz*t,a=hyp(lx,ey,lz)/k;if(a<na){na=a;near={u,k,t};}}
     if(!hit&&near)best=near.k;
     for(let k=.6;k<best;k+=k<14?.35:2){const x=c.x+d[0]*k,y=c.y+d[1]*k,z=c.z+d[2]*k;if(wall&&k<14){const [D,l]=s.L(x,z);if(D>11.4&&D<23&&l>-13&&l<11&&y<s.top||D>23&&D<23.5&&l>-7&&l<4.6&&y<s.top+(s.lad.some(q=>Math.abs(l-q)<.6)?.75:1.55)){best=k;hit=null;near=null;wood=true;break;}}if(y<this.world.H_(x,z)){if(!near||k<near.k-6){best=k;hit=null;}break;}}
+    if(this.ram&&this.ram.hp>0)for(let k=3;k<Math.min(best+8,90);k+=.6)if(this.ramIn(c.x+d[0]*k,c.y+d[1]*k,c.z+d[2]*k)){best=k;hit=null;near=null;wood=false;break;}
     return{p:[c.x+d[0]*best,c.y+d[1]*best,c.z+d[2]*best],hit,near,wood};
   },
   bowTick(i,busy,aiming,ml,dt){
@@ -24,7 +25,8 @@ export const bow={
     // πύρινα βέλη: ανάβουν στα μαγκάλια του τείχους
     if(this.mode=='wall'){h.fa??=FIRES;for(const q of this.siege.fires)if(hyp(q[0]-f.x,q[2]-f.z)<1.7&&h.fa<FIRES){h.fa=FIRES;this.S.noise(500,1,.35,.5,'lowpass',q,180,.02);this.hint('Πήρες φωτιά από το μαγκάλι.',1800);}}
     if(this.K.r){this.K.r=false;if(h.fa>0)h.fl=!h.fl;else this.hint('Τα πύρινα βέλη τελείωσαν. Πλησίασε ένα μαγκάλι.',2600);}
-    if(i.ai)h.fl=false;
+    if(h.fa<FIRES&&(h.ft=(h.ft||0)+dt)>(this.stage=='ram'?2.2:11)){h.ft=0;h.fa++;} // σου δίνουν καινούρια
+    if(i.ai)h.fl=!!i.fire&&h.fa>0;
     if(i.held&&!busy){
       if(!h.draw){if(h.st<=5){this.tired();return;}h.draw=true;h.dt0=0;h.full=false;f.play('aim',1.25);this.S.noise(300,4,.10,.6,'bandpass',[f.x,f.y+1.3,f.z],560,.2,0);}
       h.dt0+=dt;const p=this.pull();if(!h.full&&h.dt0>=FULL){h.full=true;this.S.tone(720,'triangle',.05,.07,[f.x,f.y+1.4,f.z],900);}
@@ -55,6 +57,7 @@ export const bow={
       const q=f.w.w(f.w.shield);this.S.thunk(q,1.1);this.S.shield(q,.5);this.fx.burst('chip',q,6,2,.5);u.kx=dx/m*1.2;u.kz=dz/m*1.2;this.mark('sh');this.once('shield','Κρατούν ασπίδα. Χτύπα κεφάλι ή πόδια, ή άφησε το βέλος μόλις το σταυρόνημα γίνει χρυσό.');if(a.fire)this.burn(u);return;}
     if(sh)amt*=.7;if(head)amt*=2.3;else if(y<.62){amt*=.7;u.slowT=2.5;}
     if(a.fire&&u.st=='climb'&&u.L&&u.L.s==2&&!(u.L.burn>0)){u.L.burn=3;u.L.bp=u.p;} // μαζί με αυτόν πιάνει φωτιά και η σκάλα
+    if(a.fire&&this.mode=='wall')this.ignite(p);
     this.damage(u,amt,this.hero,true);if(head&&!u.dead)this.S.clang(p,.5);
     this.mark(u.dead?'kill':head?'head':'ok');this.S.tone(head?1150:760,'triangle',.07,.07,null,head?1500:900,.002,0);
     if(u.dead&&head)this.S.clang(p,.8);if(a.fire&&!u.dead)this.burn(u);else if(a.fire)this.fx.burst('fire',p,16,1.4,1);

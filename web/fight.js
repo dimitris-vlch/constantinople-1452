@@ -29,7 +29,8 @@ export const fight={
   },
 
   damage(t,amt,s,arrow){
-    if(t.dead)return false;const f=t.f,h=t.hero,k=arrow?'':s.kind;
+    if(t.dead)return false;if(t.boss&&s.team=='byz'&&!s.hero)amt*=.3; // ο επικεφαλής είναι δική σου δουλειά
+    const f=t.f,h=t.hero,k=arrow?'':s.kind;
     if(t.inv>0){if(h&&!arrow&&f.act=='dodge'&&!t.pd&&!this.film){t.pd=true;t.edge=1.3;t.st=Math.min(100,t.st+16);this.slow(.35,.30);this.S.whoosh([f.x,f.y+1.3,f.z],1.2);}return false;}
     const dx=s.f.x-f.x,dz=s.f.z-f.z,off=Math.abs(wrap(Math.atan2(-dz,dx)-f.psi)),facing=off<1.25,m=1/(hyp(dx,dz)||1),p=[f.x+dx*.25,f.y+1.25,f.z+dz*.25];
     if(h){
