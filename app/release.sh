@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Αυτόνομες εκδόσεις για Mac και Windows στο dist/: zsh drive/app/release.sh [έκδοση]
-set -e; cd "${0:A:h}"; V=${1:-1.1}; R="${PWD:h:h}"; O="$R/dist"; T=$(mktemp -d); W="$PWD/../web"; mkdir -p $O; find "$W" -name .DS_Store -delete
+set -e; cd "${0:A:h}"; V=${1:-1.2}; R="${PWD:h:h}"; O="$R/dist"; T=$(mktemp -d); W="$PWD/../web"; mkdir -p $O; find "$W" -name .DS_Store -delete
 [ -z "$(print -l "$W"/data/*.bin(N))" ] || { echo "Τρέξε πρώτα: python3 drive/tools/pack.py"; exit 1; }
 python3 icon.py $T/i.png
 # --- macOS, Apple και Intel
