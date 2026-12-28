@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import {CLIP} from './army.js';
 import {R} from './siege.js';
 const {clamp:cl,damp}=THREE.MathUtils,hyp=Math.hypot,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const COST={light:9,sweep:14,lunge:14,heavy:16,riposte:0,bash:14,dodge:18};
-const PARRY=.26;                      // δευτερόλεπτα μετά το σήκωμα της ασπίδας που μετράνε για απόκρουση
-const COMBO=['slash1','slash2','thrust'],LIGHT=[25,26,32];
+const COST={light:6,sweep:10,lunge:10,heavy:12,riposte:0,bash:10,dodge:14};
+const PARRY=.32;                      // δευτερόλεπτα μετά το σήκωμα της ασπίδας που μετράνε για απόκρουση
+const COMBO=['slash1','slash2','thrust'],LIGHT=[32,34,46];
 const FULL=.48;                       // κράτημα για πλήρες βαρύ χτύπημα
 const isAtk=f=>!!(f.act&&CLIP[f.act].hit&&f.act!='shoot');
 const left=u=>(CLIP[u.f.act].hit-u.f.at)/(u.rt||u.f.rate||1)+Math.max(0,u.wait||0); // χρόνος ως το χτύπημα
@@ -14,7 +14,7 @@ const left=u=>(CLIP[u.f.act].hit-u.f.at)/(u.rt||u.f.rate||1)+Math.max(0,u.wait||
 export const fight={
   // ---------- κοινά
   once(k,t,ms=5200){this.told??=new Set();if(this.film||this.told.has(k))return;this.told.add(k);this.hint(t,ms);},
-  spend(n){const h=this.hero;h.st=Math.max(0,h.st-n);h.rest=.6;},
+  spend(n){const h=this.hero;h.st=Math.max(0,h.st-n);h.rest=.4;},
   threat(){const h=this.hero.f;let b=null,bt=9;for(const u of this.units){if(u.team!='sel'||u.dead||u.foe!==this.hero||!isAtk(u.f)||u.f.hitDone||hyp(u.f.x-h.x,u.f.z-h.z)>3.8)continue;const t=left(u);if(t<bt){bt=t;b=u;}}return b;},
   stagger(t,d){const f=t.f;t.stun=d;t.gT=0;t.gd=false;t.wait=0;t.next=null;t.kind='';t.block=false;f.play('stag',1.5/d);},
   guardBreak(t,d){const p=t.f.w.w(t.f.w.shield);this.stagger(t,d);t.gp=t.gm;this.S.shield(p,1.3);this.S.thunk(p,.9);this.fx.burst('chip',p,10,3,.6);this.fx.burst('spark',p,18,5);},
@@ -23,8 +23,8 @@ export const fight={
     const f=u.f,k=u.kind,wide=k=='sweep',reach=(u.type=='selB'?2.0:2.15)*(u.boss?1.15:1)+(k=='lunge'?.45:wide?.25:0),arc=wide?1.55:k=='crush'?.62:.95,L=[];
     for(const t of this.units){if(t.team==u.team||t.dead||t.air||t.st=='climb'&&!u.hero)continue;const dx=t.f.x-f.x,dz=t.f.z-f.z,d=hyp(dx,dz),a=Math.abs(wrap(Math.atan2(-dz,dx)-f.psi));if(d>reach+(t.st=='climb'?.5:0)||a>arc||Math.abs(t.f.y-f.y)>1.9)continue;L.push([d+a*1.2-(t===u.aimT?.8:0),t]);}
     L.sort((a,b)=>a[0]-b[0]);
-    const amt=u.hero?{light:LIGHT[u.combo||0],sweep:21,lunge:38,heavy:46+44*Math.min(1,(u.ch||0)/FULL),riposte:130}[k]||28
-      :k=='crush'?(u.boss?40:34):u.boss?20:u.team=='byz'?17:({over:16,thrust:14,lunge:16}[f.act]||12);
+    const amt=u.hero?{light:LIGHT[u.combo||0],sweep:30,lunge:48,heavy:72+48*Math.min(1,(u.ch||0)/FULL),riposte:130}[k]||28
+      :k=='crush'?(u.boss?32:26):u.boss?16:u.team=='byz'?17:({over:12,thrust:11,lunge:12}[f.act]||9);
     for(const [,t] of L.slice(0,wide?3:1))this.damage(t,amt,u);
   },
 
@@ -48,9 +48,9 @@ export const fight={
       if(t.gd&&off<1.3&&k!='riposte'){const sp=f.w.w(f.w.shield);
         if(k=='heavy'){this.guardBreak(t,t.boss?1.2:1.6);this.hs=.09;amt*=.55;}
         else{ // η ασπίδα του κρατά: το σπαθί αναπηδά και ανοίγεσαι σε αντεπίθεση
-          t.gp-=k=='lunge'?1.5:1;this.S.shield(sp,1);this.S.clang(sp,.6);this.fx.burst('spark',sp,14,4.5);this.shake=Math.max(this.shake,.15);
-          if(t.gp<=0){this.guardBreak(t,1.2);return true;}
-          f.play('parry');s.f.play('bounce');this.spend(5);t.cd=Math.min(t.cd,.12);
+          t.gp-=k=='lunge'?2:1;this.S.shield(sp,1);this.S.clang(sp,.6);this.fx.burst('spark',sp,14,4.5);this.shake=Math.max(this.shake,.15);
+          if(t.gp<=0){this.guardBreak(t,1.5);return true;}
+          f.play('parry');t.hp=Math.max(1,t.hp-amt*.25);t.cd=Math.max(t.cd,.45);
           this.once('guard','Κρατά ψηλά την ασπίδα. Κράτα πατημένο το χτύπημα, ή πάτα E, για να του την ανοίξεις.');return true;}
       }
     }else if(facing&&!t.stun&&!isAtk(f)&&!arrow&&f.mode!='bow'&&R()<(t.boss?.5:t.heavy?.36:.24)){const sp=f.w.w(f.w.shield);f.play('parry');this.S.shield(sp,.9);if(R()<.6)this.S.clang(sp,.7);this.fx.burst('spark',sp,14,4.5);t.cd=Math.min(t.cd,.5);return true;}
@@ -143,21 +143,21 @@ export const fight={
     let V=L.filter(q=>q[0]>0&&(q[1]=='lunge'?d>1.9:d<2.2));if(V.length>1)V=V.filter(q=>q[1]!=u.lastM);let s=V.reduce((a,q)=>a+q[0],0)*R();for(const q of V)if((s-=q[0])<=0)return q[1];return null;},
   brawl(u,foe,dt){ // μάχη με τον ήρωα
     const f=u.f,dx=foe.f.x-f.x,dz=foe.f.z-f.z,d=hyp(dx,dz)||.01,a=Math.atan2(-dz,dx),lv=this.mode=='duel'?this.phase:Math.min(4,this.phase+1),atk=isAtk(f),B=u.type=='selB',cx=dx/d,cz=dz/d;
-    u.foe=foe;u.gm??=u.boss?4:B?2:3;u.gp??=u.gm;u.gT=Math.max(0,(u.gT||0)-dt);if(!u.gT&&u.gp<u.gm)u.gp=Math.min(u.gm,u.gp+dt*.8);if(!foe.stun&&(u.calm=(u.calm||0)+dt)>1.6){u.chain=0;u.calm=0;}
+    u.foe=foe;u.gm??=u.boss?3:B?1:2;u.gp??=u.gm;u.gT=Math.max(0,(u.gT||0)-dt);if(!u.gT&&u.gp<u.gm)u.gp=Math.min(u.gm,u.gp+dt*.35);if(!foe.stun&&(u.calm=(u.calm||0)+dt)>1.6){u.chain=0;u.calm=0;}
     if(atk){const c=CLIP[f.act],pre=f.at<c.hit;u.gd=false;
       if(u.wait>0&&f.at>=u.waitAt){f.rate=0;u.wait-=dt;if(u.wait<=0)f.rate=u.rt;}
       f.psi+=wrap(a-f.psi)*(1-Math.exp(-(pre?(u.kind=='crush'?(f.rate?1.5:6):6):1)*dt));
       const l=pre&&f.rate>0&&d>1.5?(f.act=='lunge'?6.2:u.kind=='crush'?3.6:2.8):0;f.vx=damp(f.vx,Math.cos(f.psi)*l,9,dt);f.vz=damp(f.vz,-Math.sin(f.psi)*l,9,dt);
       this.swing(u);
       if(u.next&&f.hitDone&&f.at>c.hit+.15){const n=u.next;if(d<3)this.begin(u,n[0],{rate:.92,next:n[1]});else u.next=null;}
-    }else if(u.stun>0||['hurt','stag','bounce'].includes(f.act)){u.gd=false;f.vx=damp(f.vx,0,8,dt);f.vz=damp(f.vz,0,8,dt);if(f.act=='hurt'&&u.chain>=3&&f.at>.2){B||R()<.35?this.hop(u,a,R(-1,1)):(u.gT=R(.9,1.6),u.chain=0,f.stop());}}
+    }else if(u.stun>0||['hurt','stag','bounce'].includes(f.act)){u.gd=false;f.vx=damp(f.vx,0,8,dt);f.vz=damp(f.vz,0,8,dt);if(f.act=='hurt'&&u.chain>=5&&f.at>.2){B||R()<.35?this.hop(u,a,R(-1,1)):(u.gT=R(.9,1.6),u.chain=0,f.stop());}}
     else if(f.act=='dodge'){const k=Math.max(0,1-f.at/.46);f.vx=u.dv[0]*k;f.vz=u.dv[1]*k;}
     else{
       const hs=isAtk(foe.f)&&!foe.f.hitDone&&foe.f.act!='shove';
-      if(hs&&foe.aimT===u&&u.seen!==foe.sw&&d<3.4){u.seen=foe.sw;const heavy=foe.kind=='heavy',r=R()/(lv<2?.5:1);if(r<(B?(heavy?.45:.26):u.boss?.16:heavy?.14:.07))this.hop(u,a,R(-1,1));else if(foe.kind!='riposte'&&r<(u.boss?.62:B?.42:.55))u.gT=Math.max(u.gT,R(.6,1.1));}
+      if(hs&&foe.aimT===u&&u.seen!==foe.sw&&d<3.4){u.seen=foe.sw;const heavy=foe.kind=='heavy',r=R()/(lv<2?.5:1);if(r<(B?(heavy?.2:.10):u.boss?.10:heavy?.06:.03))this.hop(u,a,R(-1,1));else if(foe.kind!='riposte'&&r<(u.boss?.42:B?.18:.30))u.gT=Math.max(u.gT,R(.6,1.1));}
       if(f.act!='dodge'){
         const mates=this.units.filter(q=>q!==u&&q.team==u.team&&!q.dead&&q.foe===foe&&isAtk(q.f)).length,max=(lv>=4?2:1)+(this.film?1:0),ready=u.cd<0&&mates<max&&!foe.dead;
-        if((u.th=(u.th||0)-dt)<0){u.th=R(.7,1.3);if(!ready&&d<3.6&&R()<(u.boss?.4:B?.16:.5))u.gT=R(.7,1.5);}
+        if((u.th=(u.th||0)-dt)<0){u.th=R(.7,1.3);if(!ready&&d<3.6&&R()<(u.boss?.3:B?.06:.25))u.gT=R(.7,1.5);}
         const want=ready?1.7:B?2.9:2.6;let vx=0,vz=0;if(d>want+.25){const k=d>5?3.6:u.gT?1.5:2.3;vx=cx*k;vz=cz*k;}else if(d<want-.5){vx=-cx*1.6;vz=-cz*1.6;}
         if(!ready&&d<5){const k=B?1.3:.8;vx+=-cz*u.strafe*k;vz+=cx*u.strafe*k;if(R()<dt*.35)u.strafe*=-1;}
         f.vx=damp(f.vx,vx,7,dt);f.vz=damp(f.vz,vz,7,dt);f.psi+=wrap(a-f.psi)*(1-Math.exp(-8*dt));
@@ -165,7 +165,7 @@ export const fight={
         if(ready&&d<3.3&&(!f.act||f.act=='block')&&Math.abs(wrap(a-f.psi))<.6){const m=this.choose(u,d,lv);if(m){u.lastM=m;const s=['slash1','slash2'][R(2)|0],q=s=='slash1'?'slash2':'slash1',rt=u.boss?.82:R(.68,.8);
           if(m=='cut')this.begin(u,B&&R()<.5?'over':s,{rate:rt});else if(m=='thrust')this.begin(u,'thrust',{rate:rt});else if(m=='two')this.begin(u,s,{rate:rt,next:[q,null]});else if(m=='three')this.begin(u,s,{rate:rt,next:[q,['over',null]]});
           else if(m=='late')this.begin(u,s,{rate:.95,wait:R(.3,.6),at:.2});else if(m=='lunge')this.begin(u,'lunge',{rate:.72});else if(m=='crush')this.begin(u,'over',{rate:1,wait:R(.5,.7),at:.29,kind:'crush'});
-          u.cd=u.boss?R(.6,1.3)*(u.hp<u.max*.5?.6:1):(B?R(1,2.1):R(1.2,2.5))*(lv<4?1.25:1);
+          u.cd=u.boss?R(.6,1.3)*(u.hp<u.max*.5?.6:1):(B?R(1,2.1):R(1.2,2.5))*(lv<4?1.5:1.25);
           if(u.kind=='crush')this.once('crush','Κόκκινο σημάδι: δεν το σταματά η ασπίδα. Κενό για αποφυγή.');else this.once('ring','Όταν ο χρυσός κύκλος κλείσει, σήκωσε την ασπίδα: δεξί κλικ ή F.',6000);}}
       }}
     if(u.boss&&u.hp<u.max*.5&&!u.mad&&!u.stun){u.mad=true;u.cd=.2;this.S.horn(.35,-5);}
