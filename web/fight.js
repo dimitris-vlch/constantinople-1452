@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {CLIP} from './army.js';
 import {R} from './siege.js';
 const {clamp:cl,damp}=THREE.MathUtils,hyp=Math.hypot,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const PUSH=[.8,.6,26],HOOK=22; // σκάλα: βασικός χρόνος, επιπλέον ανά άντρα πάνω, αντοχή ανά δευτερόλεπτο, και πόσο κρατούν οι γάντζοι
 const COST={light:6,sweep:10,lunge:10,heavy:12,riposte:0,bash:10,dodge:14};
 const PARRY=.32;                      // δευτερόλεπτα μετά το σήκωμα της ασπίδας που μετράνε για απόκρουση
 const COMBO=['slash1','slash2','thrust'],LIGHT=[32,34,46];
@@ -82,7 +83,7 @@ export const fight={
     const thr=this.threat(),near=this.target(h,4.2,i.ai?null:ml>.2?Math.atan2(-mz,mx):this.cy);
     const t=h.tg=atk&&h.aimT&&!h.aimT.dead&&!h.aimT.air&&hyp(h.aimT.f.x-f.x,h.aimT.f.z-f.z)<4.5?h.aimT:i.block&&thr?thr:near;
     const dT=t?hyp(t.f.x-f.x,t.f.z-f.z):99,aiming=this.bow&&i.held;
-    let sp=this.bow?(aiming?1.1:2.9):h.block?1.5:i.run&&!t?4.8:i.run?4.2:t?2.7:3.3;if(atk)sp*=.2;if(down)sp*=.2;if(f.act=='dodge')sp=0;
+    let sp=this.bow?(aiming?1.1:2.9):h.block?1.5:i.run&&!t?4.8:i.run?4.2:t?2.7:3.3;if(atk)sp*=.2;if(down)sp*=.2;if(f.act=='dodge'||h.push)sp=0;
     let want=f.psi;if(this.bow&&aiming||h.block&&!t)want=i.yaw;else if(t&&!(i.run&&ml>.2&&!atk))want=Math.atan2(-(t.f.z-f.z),t.f.x-f.x);else if(i.ai)want=i.yaw;else if(ml>.2)want=Math.atan2(-mz,mx);else if(this.bow)want=i.yaw;
     if(f.act!='dodge'&&f.act!='stag')f.psi+=wrap(want-f.psi)*(1-Math.exp(-(atk?(f.hitDone?3:15):14)*dt));
     // η κάμερα ακολουθεί απαλά τον αντίπαλο που πάει να βγει από το κάδρο, εκτός αν κουνάς το ποντίκι
@@ -95,16 +96,30 @@ export const fight={
     // αποφυγή
     if(i.dodge&&!busy&&!shove){if(h.st>8){this.spend(COST.dodge);const q=ml>.2?[mx,mz]:[-Math.cos(f.psi),Math.sin(f.psi)];h.dv=[q[0]*7.4,q[1]*7.4];f.play('dodge');h.inv=.34;h.pd=false;this.S.whoosh([f.x,f.y+1,f.z],.5);this.dust(f,6);h.block=false;h.kind='';}else this.tired();}
     // σκάλα ή ώθηση με την ασπίδα
-    if(i.e&&!busy&&!shove){const L=this.mode=='wall'&&this.siege.ladders.find(q=>q.s==2&&hyp(...[this.siege.L(f.x,f.z)].flatMap(([d,l])=>[d-22.6,(l-q.l)]))<1.9);if(L){f.psi=this.siege.out;if(this.bow)this.setBow(false);f.play('shove');h.push=L;}else if(!this.bow){if(h.st>5){this.spend(COST.bash);f.play('shove',1.1);h.push=null;h.block=false;}else this.tired();}}
+    if(this.mode=='wall')this.heave(i,busy,shove,dt);
+    if(i.e&&!busy&&!shove&&!h.push&&!this.bow&&!(this.mode=='wall'&&this.nearLad())){if(h.st>5){this.spend(COST.bash);f.play('shove',1.1);h.block=false;}else this.tired();}
     if(this.bow)this.bowTick(i,busy,aiming,ml,dt);
     else{f.aim=0;this.swordTick(i,t,dT,ml,atk,down,dt);}
     this.swing(h);
-    if(f.act=='shove'&&!f.hitDone&&f.at>.24){f.hitDone=true;const p=f.w.w(f.w.shield);if(h.push&&h.push.s==2)this.pushLadder(h.push,h);else{this.S.shield(p,.8);const q=this.target(h,2.1);if(q&&(!q.boss||q.gd)){this.guardBreak(q,q.boss?.8:1.3);q.kx=Math.cos(f.psi)*3.4;q.kz=-Math.sin(f.psi)*3.4;this.hs=.05;}}}
+    if(f.act=='shove'&&!f.hitDone&&f.at>.24){f.hitDone=true;const p=f.w.w(f.w.shield);{this.S.shield(p,.8);const q=this.target(h,2.1);if(q&&(!q.boss||q.gd)){this.guardBreak(q,q.boss?.8:1.3);q.kx=Math.cos(f.psi)*3.4;q.kz=-Math.sin(f.psi)*3.4;this.hs=.05;}}}
     // βήμα προς τον στόχο, ώστε το χτύπημα να φτάνει
     const a2=isAtk(f)&&f.act!='shove';let lun=0;if(a2&&t&&!f.hitDone&&f.rate>0){const need=dT-1.4,rem=Math.max(.06,(CLIP[f.act].hit-f.at)/f.rate);if(need>0)lun=Math.min(h.kind=='lunge'?7.5:4.4,need/rem);}
     const gx=mx*sp+Math.cos(f.psi)*lun,gz=mz*sp-Math.sin(f.psi)*lun,q=a2?20:11;f.vx=damp(f.vx,gx,q,dt);f.vz=damp(f.vz,gz,q,dt);if(f.act=='dodge'){const k=Math.max(0,1-f.at/.46);f.vx=h.dv[0]*k;f.vz=h.dv[1]*k;}
     this.move(h,dt);
   },
+  // ---------- σκάλα: κρατάς E και σπρώχνεις. Βαραίνει με όσους είναι πάνω, τρώει αντοχή, και μετά από κάθε ρίξιμο τη δένουν με γάντζους.
+  nearLad(){const [d,l]=this.siege.L(this.hero.f.x,this.hero.f.z);return this.siege.ladders.find(q=>q.s==2&&!q.on.some(u=>u.boss)&&hyp(d-22.6,l-q.l)<1.9);},
+  heave(i,busy,shove,dt){const h=this.hero,f=h.f,L=h.push,held=i.eh||i.ai&&i.e;h.hook=Math.max(0,(h.hook||0)-dt);
+    if(!L){const q=(i.e||held)&&!busy&&!shove&&this.nearLad();if(!q)return;
+      if(h.hook>0){if(i.e){this.tired();this.S.clang([f.x,f.y+1,f.z],.35);this.hint('Την έδεσαν με γάντζους και δεν ξεκολλά. Πολέμησε όσους ανεβαίνουν.',2600);}return;}
+      if(h.st<25){if(i.e)this.tired();return;}
+      if(this.bow)this.setBow(false);h.push=q;h.pp=0;h.cr=0;h.block=false;h.hold=false;f.play('shove');return;}
+    const men=L.on.length,end=()=>{L.sh=0;h.push=null;h.pp=0;};
+    if(L.s!=2||f.act!='shove'){end();return;}
+    if(!held||h.st<=0){if(h.st<=0)this.tired();end();f.at=.40;f.hitDone=true;return;}
+    h.pp+=dt/(PUSH[0]+PUSH[1]*men);this.spend(dt*PUSH[2]);f.psi+=wrap(this.siege.out-f.psi)*Math.min(1,dt*12);f.at=Math.min(f.at,.17+.05*h.pp);L.sh=.055*h.pp+Math.sin(this.time*21)*.006;
+    if((h.cr-=dt)<0){h.cr=.34;this.S.noise(300+R(160),7,.30,.16,'bandpass',[f.x,f.y+1,f.z],190,.02);}
+    if(h.pp>=1){end();h.hook=HOOK;f.at=.24;f.hitDone=true;this.shake=Math.max(this.shake,.25);this.pushLadder(L,h);this.after(2.2,()=>this.once('hook','Τώρα δένουν τις σκάλες με γάντζους. Για λίγη ώρα δεν ρίχνονται.',5200));}},
   tired(){this.hero.rest=Math.max(this.hero.rest,.3);this.$('.st .s').animate?.([{background:'#c2372b'},{background:'#0008'}],350);this.once('tired','Λαχάνιασες. Κάνε ένα βήμα πίσω και η αντοχή γυρίζει.');},
   swordTick(i,t,dT,ml,atk,down,dt){
     const h=this.hero,f=h.f;if(!i.held)h.hold=false;
@@ -178,6 +193,8 @@ export const fight={
     const W=this.w;if(!this.mk){this.mk=[];for(let i=0;i<4;i++){const e=document.createElement('div');e.className='mk';e.innerHTML='<i></i><b></b><u></u>';W.append(e);this.mk.push(e);}}
     const L=[];if(!this.film&&!this.cine&&!this.over&&!this.shot){const h=this.hero;for(const u of this.units){if(u.team!='sel'||u.dead||u.air||u.foe!==h)continue;const d=hyp(u.f.x-h.f.x,u.f.z-h.f.z);if(d>4.6)continue;const at=isAtk(u.f)&&!u.f.hitDone;if(at||u.gd||u.stun>.15)L.push([at?left(u):5+d,u,at]);}for(const u of this.aimedBy())L.push([Math.max(0,(.73-u.f.at)/.55+hyp(u.f.x-h.f.x,u.f.z-h.f.z)/42),u,true]);L.sort((a,b)=>a[0]-b[0]);}
     const v=this.mv??=new THREE.Vector3(),w=innerWidth,H=innerHeight;
+    {const h=this.hero,on=this.mode=='wall'&&!this.film&&!this.cine&&!this.over&&!h.dead&&!this.shot,q=on&&(h.push||this.nearLad());let e=this.lp;if(!e){e=this.lp=document.createElement('div');e.className='lp';e.innerHTML='<b></b><i><u></u></i>';W.append(e);}
+      e.style.opacity=q?1:0;if(q){const p=this.siege.ladPos(q,1);v.set(p[0],p[1]+.35,p[2]).project(this.cam);const bk=v.z>1;e.style.transform=`translate(${cl(bk?w/2:(v.x*.5+.5)*w,120,w-120).toFixed(1)}px,${cl(bk?H*.7:(.5-v.y*.5)*H,H*.15,H*.74).toFixed(1)}px)`;const k=h.hook>0,t=k?'Δεμένη με γάντζους':h.push?'Σπρώξε':'Κράτα E, ρίξε τη σκάλα';if(e.t!==t){e.t=t;e.firstChild.textContent=t;e.classList.toggle('no',k);}e.lastChild.firstChild.style.transform=`scaleX(${k?1-h.hook/HOOK:h.push?h.pp:0})`;}}
     this.mk.forEach((e,n)=>{const q=L[n];if(!q){if(e.on){e.on=false;e.style.opacity=0;}return;}const [t,u,at]=q,f=u.f,p=f.w.head?f.w.w(f.w.head):[f.x,f.y+1.7,f.z];v.set(p[0],p[1]+.36,p[2]).project(this.cam);let x=(v.x*.5+.5)*w,y=(.5-v.y*.5)*H;const back=v.z>1;if(back){x=v.x>0?0:w;y=H*.6;}x=cl(x,46,w-46);y=cl(y,H*.12,H*.8);
       e.on=true;e.style.opacity=1;e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;const c='mk '+(at?(u.kind=='crush'?'red':t<PARRY?'now':'inc'):u.stun>.15?'open':'grd');if(e.className!=c)e.className=c;
       if(at)e.firstChild.style.transform=`scale(${(1+Math.min(1.1,t)*2.1).toFixed(3)})`;else if(u.gd&&!u.stun){const s='▮'.repeat(Math.max(1,Math.ceil(u.gp)));if(e.lastChild.textContent!=s)e.lastChild.textContent=s;}});

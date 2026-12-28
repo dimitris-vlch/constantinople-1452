@@ -21,7 +21,7 @@ export const stage={
     else if(this.stage=='ram'&&!this.ram&&(few||this.wallT>130))this.lastStage();
     else if(this.stage=='last'&&(few||this.wallT>110))this.wave3();},
   wave1(){this.setStage('wave');this.after(12,()=>this.stage=='wave'&&this.bowmen(1));},
-  wave2(){this.phase=2;this.setStage('climb');this.S.horn(.9,2);this.after(16,()=>this.stage=='climb'&&this.bowmen(2));this.hint('Σκάλες! Q για σπαθί. Με E κοντά στο στηθαίο ρίχνεις τη σκάλα. Δεξί κλικ ή F, ασπίδα.',6500);
+  wave2(){this.phase=2;this.setStage('climb');this.S.horn(.9,2);this.after(16,()=>this.stage=='climb'&&this.bowmen(2));this.hint('Σκάλες! Q για σπαθί. Κράτα E στο στηθαίο για να ρίξεις τη σκάλα. Δεξί κλικ ή F, ασπίδα.',6500);
     this.after(9,()=>{if(this.stage=='climb'){this.pour();this.once('pit','Κάτω από τις σκάλες έχυσαν πίσσα. Πάρε τόξο με Q, άναψε βέλος με R και ρίξ’ το στη βάση του τείχους.',8000);}});},
   // οι αντίπαλοι κάτω από το τείχος αποσύρονται και οι σκάλες πέφτουν
   retreat(){for(const L of this.siege.ladders){if(L.s==1||L.s==2){L.s=3;L.a=0;L.v=.3;L.burn=0;for(const u of [...L.on]){u.dead=true;u.dt=0;this.drop(u,3);}L.on=[];}L.nq=0;}
