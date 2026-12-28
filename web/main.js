@@ -55,7 +55,7 @@ function camera(dt){const b=bike,sp=Math.hypot(b.vx,b.vz),vd=sp>2.5&&b.spd>0?Mat
    const c=Math.cos(pv),px=b.x-fx*cs.d*c,pz=b.z-fz*cs.d*c;let py=b.ys+Hh+Math.sin(pv)*cs.d;const cf=world.floor(px,pz,b.ys+1.2);py=Math.max(py,cf+.55,.6);cs.h=cs.init?py:damp(cs.h,py,7,dt);cs.h=Math.max(cs.h,cf+.45);cam.position.set(px,cs.h,pz);const ah=2.2+sp*.05;v1.set(b.x+fx*ah*.8,b.ys+[1.12,1.10,0,1.2][mode]+Math.tan(b.pitch)*ah*.35,b.z+fz*ah*.8);cam.up.set(0,1,0).applyAxisAngle(v1.clone().sub(cam.position).normalize(),b.lean*.10);cam.lookAt(v1);cs.fov=damp(cs.fov,56+cl(sp/42,0,1)*15,2.5,dt);}
   cam.position.x+=Math.sin(t*41)*sh*.5;cam.position.y+=Math.sin(t*53+1)*sh;if(Math.abs(cam.fov-cs.fov)>.02){cam.fov=cs.fov;cam.updateProjectionMatrix();}cs.init=false;cam.updateMatrixWorld(true);cam.matrixWorldInverse.copy(cam.matrixWorld).invert();}
 // ---- μάχη
-const war=new Battle({music:(v,t,n)=>{if(n)Music.cue(n);Music.to(v,t);},light:n=>light(n),scene,cam,world,post,gt:G.time,arena:()=>SP[1][1](),leave:()=>warLeave(),lock:()=>warLock()});
+const war=new Battle({music:(v,t,n,set)=>{if(n)Music.cue(n,set);Music.to(v,t);},light:n=>light(n),scene,cam,world,post,gt:G.time,arena:()=>SP[1][1](),leave:()=>warLeave(),lock:()=>warLock()});
 function warLock(){if(!war.on||war.film)return;try{const p=cv.requestPointerLock?.();p?.catch?.(()=>{});}catch(e){}}
 function warDown(e){if(war.cine||war.over)return;if(document.pointerLockElement!==cv)warLock();}
 // mousedown και όχι pointerdown: το δεύτερο κουμπί δεν βγάζει δικό του pointerdown όταν κρατάς το πρώτο

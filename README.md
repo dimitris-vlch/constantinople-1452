@@ -34,6 +34,6 @@
 Φωνές της αφήγησης, του λόγου και της κραυγής (`web/snd/n1..n9.m4a`, `l1..l7.m4a`, `cry.m4a`): συνθετικές, από το [elevenlabs.io](https://elevenlabs.io), φωνές Antiochos, Theos και Atlas. Το ElevenLabs δεν είναι ανοιχτό λογισμικό και τα αρχεία αυτά δίνονται **μόνο για μη εμπορική χρήση, με αναφορά στο elevenlabs.io**. Αν φτιάξεις εμπορική εκδοχή του παιχνιδιού, αντικατάστησέ τα.
 
 Μουσική, σε αποσπάσματα (κομμένα, εξισωμένα σε ένταση):
-- «April, duduk improvisation», SERGO.TEL, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:SERGO.TEL_-_April_-_duduk-improvisation2.ogg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): `m2`, `m4`
-- «Love's Farewell» του Tobias Hume (1605), παίζει ο Phillip W. Serna, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Love%E2%80%99s_Farewell,_No.47,_the_First_Part_of_Ayres_%281605%29.ogg), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/): `m3`, `m5` (και τα δύο αποσπάσματα δίνονται με την ίδια άδεια)
-- «Absolution», [Scott Buckley](https://www.scottbuckley.com.au/library/absolution/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): `m1`, `m6`
+- Kevin MacLeod, [incompetech.com](https://incompetech.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): «Night Vigil» (`m2`, `m3`), «Old Road» (`m4`), «Ancient Rite» (`m5`), «Curse of the Scarab» (`m6`), «Ascending the Vale» (`m7`), «Desert City» (`m8`)
+- «Absolution», [Scott Buckley](https://www.scottbuckley.com.au/library/absolution/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): `m1`
+- «April, duduk improvisation», SERGO.TEL, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:SERGO.TEL_-_April_-_duduk-improvisation2.ogg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): `m9`

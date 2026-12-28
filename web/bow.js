@@ -80,8 +80,8 @@ export const bow={
     f.vx=damp(f.vx,0,8,dt);f.vz=damp(f.vz,0,8,dt);u.cd-=dt;
     const T=h.dead?null:h.f;if(T){const a=Math.atan2(-(T.z-f.z),T.x-f.x);f.psi+=wrap(a-f.psi)*Math.min(1,dt*6);}
     if(!u.shoot&&u.cd<0&&T&&!f.act&&!this.units.some(q=>q!==u&&q.shoot)){u.shoot=true;f.play('shoot',.55);this.once('bowmen','Τοξότης σε σημαδεύει. Ρίξ’ τον, καλύψου πίσω από τα ξύλα ή σήκωσε ασπίδα.');}
-    if(u.shoot&&f.act=='shoot'){const a=[f.x,f.y+1.46,f.z],b=[T?T.x+(T.vx||0)*.35:f.x,T?T.y+1.15:f.y,T?T.z+(T.vz||0)*.35:f.z],v=this.aimV(a,b,42);f.aim=damp(f.aim,Math.atan2(v[1],hyp(v[0],v[2])),8,dt);if(!f.hitDone&&f.at>.73){f.hitDone=true;const o=this.fire(f.w.w(f.w.bowG),b,'sel',42,.35,this.siege.night>.4&&R()<.4,u);if(o)o.dm=9;this.S.bow(a,.9);}}
-    else if(u.shoot){u.shoot=false;u.cd=R(3.4,6.5);if(R()<.45)u.to=[cl(u.to[0]+R(-4,4),40,54),cl(u.to[1]+R(-6,6),-14,14)];}
+    if(u.shoot&&f.act=='shoot'){const a=[f.x,f.y+1.46,f.z],b=[T?T.x+(T.vx||0)*.35:f.x,T?T.y+1.15:f.y,T?T.z+(T.vz||0)*.35:f.z],v=this.aimV(a,b,42);f.aim=damp(f.aim,Math.atan2(v[1],hyp(v[0],v[2])),8,dt);if(!f.hitDone&&f.at>.73){f.hitDone=true;const o=this.fire(f.w.w(f.w.bowG),b,'sel',42,.35,this.siege.night>.4&&R()<.4,u);if(o)o.dm=11;this.S.bow(a,.9);}}
+    else if(u.shoot){u.shoot=false;u.cd=R(2.4,4.6);if(R()<.45)u.to=[cl(u.to[0]+R(-4,4),40,54),cl(u.to[1]+R(-6,6),-14,14)];}
     if(!u.shoot)f.aim=damp(f.aim,0,6,dt);this.sep(u,dt);this.move(u,dt);
   },
   aimedBy(){return this.units.filter(u=>u.st=='bowman'&&!u.dead&&u.shoot&&u.f.act=='shoot');},

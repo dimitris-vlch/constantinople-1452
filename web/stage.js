@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {R} from './siege.js';
 const {clamp:cl,lerp,damp}=THREE.MathUtils,hyp=Math.hypot,ease=t=>t*t*(3-2*t);
 // πόσοι έρχονται συνολικά (q), πόσο συχνά (r ανά δευτερόλεπτο), πόσοι το πολύ ταυτόχρονα (cap), πόσοι πάνω στο δάπεδο (deck)
-export const SG={wave:{n:1,t:'Το πρώτο κύμα',q:17,r:.62,cap:12,deck:0},climb:{n:2,t:'Οι σκάλες',q:13,r:.46,cap:12,deck:3},relief:{n:3,t:'Οι ενισχύσεις',q:0,r:0,cap:0,deck:0},ram:{n:4,t:'Ο κριός',q:10,r:.26,cap:14,deck:2},last:{n:5,t:'Το τελευταίο κύμα',q:22,r:.62,cap:14,deck:5},boss:{n:6,t:'Ο επικεφαλής της εφόδου',q:0,r:0,cap:0,deck:4}};
+export const SG={wave:{n:1,t:'Το πρώτο κύμα',q:17,r:.62,cap:12,deck:0},climb:{n:2,t:'Οι σκάλες',q:13,r:.46,cap:12,deck:4},relief:{n:3,t:'Οι ενισχύσεις',q:0,r:0,cap:0,deck:0},ram:{n:4,t:'Ο κριός',q:10,r:.26,cap:14,deck:2},last:{n:5,t:'Το τελευταίο κύμα',q:22,r:.62,cap:14,deck:5},boss:{n:6,t:'Ο επικεφαλής της εφόδου',q:0,r:0,cap:0,deck:4}};
 const PD=[25.2,32.6],PL=[-7.4,5.2],HITS=5; // πού είναι χυμένη η πίσσα, και πόσα πύρινα βέλη θέλει ο κριός
 export const stage={
   setStage(n){const g=SG[n];this.stage=n;this.quota=g.q;this.rate=g.r;this.st0=0;this.wallT=0;this.tell();},
@@ -20,8 +20,8 @@ export const stage={
     else if(this.stage=='relief'&&this.wallT>13)this.ramStage();
     else if(this.stage=='ram'&&!this.ram&&(few||this.wallT>130))this.lastStage();
     else if(this.stage=='last'&&(few||this.wallT>110))this.wave3();},
-  wave1(){this.setStage('wave');this.after(12,()=>this.stage=='wave'&&this.bowmen(1));},
-  wave2(){this.phase=2;this.setStage('climb');this.S.horn(.9,2);this.after(16,()=>this.stage=='climb'&&this.bowmen(2));this.hint('Σκάλες! Q για σπαθί. Κράτα E στο στηθαίο για να ρίξεις τη σκάλα. Δεξί κλικ ή F, ασπίδα.',6500);
+  wave1(){this.setStage('wave');this.after(12,()=>this.stage=='wave'&&this.bowmen(2));},
+  wave2(){this.phase=2;this.setStage('climb');this.music(.35,3,'m5');this.S.horn(.9,2);this.after(12,()=>this.stage=='climb'&&this.bowmen(3));this.hint('Σκάλες! Q για σπαθί. Κράτα E στο στηθαίο για να ρίξεις τη σκάλα. Δεξί κλικ ή F, ασπίδα.',6500);
     this.after(9,()=>{if(this.stage=='climb'){this.pour();this.once('pit','Κάτω από τις σκάλες έχυσαν πίσσα. Πάρε τόξο με Q, άναψε βέλος με R και ρίξ’ το στη βάση του τείχους.',8000);}});},
   // οι αντίπαλοι κάτω από το τείχος αποσύρονται και οι σκάλες πέφτουν
   retreat(){for(const L of this.siege.ladders){if(L.s==1||L.s==2){L.s=3;L.a=0;L.v=.3;L.burn=0;for(const u of [...L.on]){u.dead=true;u.dt=0;this.drop(u,3);}L.on=[];}L.nq=0;}
@@ -37,7 +37,7 @@ export const stage={
      ()=>{f.stop();f.psi=s.out;this.cy=s.out;this.music(.3,3);this.hint('Οι ενισχύσεις πήραν θέση. Πήρες και νέα πύρινα βέλη.',4200);});},
   marchTick(u,dt,go){const f=u.f,p=this.siege.P(...u.home);if((u.wt-=dt)>0){f.vx=f.vz=0;return;}if(f.act=='cheer'){f.vx=f.vz=0;return;}if(go(p[0],p[2],u.sp)<.45){u.st=u.nx;if(u.nx=='archer')f.mode='bow';}this.sep(u,dt);this.move(u,dt);},
   // ---------- κριός κάτω από σκεπή: μόνο η φωτιά τον σταματά
-  ramStage(){this.setStage('ram');const s=this.siege,m=s.ram;const r=this.ram={d:73,l:-.9,hp:HITS,burn:[],stop:29.3,ht:2.4,sw:0,knock:0,out:0,men:[],y:0,p:0};m.g.visible=true;m.log.position.x=0;this.ramPlace(0);
+  ramStage(){this.setStage('ram');this.music(.35,3,'m4');const s=this.siege,m=s.ram;const r=this.ram={d:73,l:-.9,hp:HITS,burn:[],stop:29.3,ht:2.4,sw:0,knock:0,out:0,men:[],y:0,p:0};m.g.visible=true;m.log.position.x=0;this.ramPlace(0);
     for(let i=0;i<6;i++){const u=this.runner(r.d,r.l,'selB');u.st='push';u.off=[(i/2|0)*1.55-1.5,i%2?.72:-.72];r.men.push(u);}
     this.S.horn(1,-5);this.safe(6);this.hero.block=false;this.after(20,()=>this.stage=='ram'&&this.bowmen(2));this.pour();
     this.play([{d:4.8,text:'Φέρνουν κριό κάτω από σκεπή. Τα απλά βέλη δεν τον πιάνουν.',f:t=>{const e=ease(t),d=r.d-lerp(8.5,6.6,e),l=r.l+lerp(5.6,4.4,e);this.look(s.P(d,l,s.gy(d,l)+lerp(1.5,1.9,e)),s.P(r.d+.4,r.l,r.y+1.45),44);this.dof(hyp(d-r.d,l-r.l),.3);}},
@@ -73,7 +73,7 @@ export const stage={
     if(q.t<=0){q.s='off';q.t=26;s.pitM.visible=false;}},
   hot(){return this.pit?.s=='burn'&&this.pit.t>1;},
   // ---------- τελευταίο κύμα και επικεφαλής
-  lastStage(){this.setStage('last');this.S.horn(1,2);this.hint('Έρχονται όλοι μαζί. Έχεις πια κι άλλους δίπλα σου.',4200);this.after(10,()=>this.stage=='last'&&this.bowmen(2));const h=this.hero;h.hp=Math.min(h.max,h.hp+40);},
-  wave3(){this.phase=3;this.retreat();this.setStage('boss');this.pit=null;this.siege.pitM.visible=false;const L=this.siege.ladders[1];L.s=2;L.a=0;L.v=0;L.burn=0;const c=[[.10,.016,.055],[.22,.15,.05]],u=this.boss=this.unit('selA','sel',{hp:420,A:c[0],B:c[1],scale:1.1});u.boss=true;u.st='climb';u.L=L;u.p=.55;u.f.psi=this.siege.out+Math.PI;L.on.push(u);this.S.horn(1,-3);this.text('.big','Ο επικεφαλής της εφόδου',3200);this.safe(6);const f=u.f,s=this.siege;
+  lastStage(){this.setStage('last');this.music(.42,3,'m6');this.S.horn(1,2);this.hint('Έρχονται όλοι μαζί. Έχεις πια κι άλλους δίπλα σου.',4200);this.after(8,()=>this.stage=='last'&&this.bowmen(3));const h=this.hero;h.hp=Math.min(h.max,h.hp+40);},
+  wave3(){this.phase=3;this.retreat();this.setStage('boss');this.pit=null;this.siege.pitM.visible=false;const L=this.siege.ladders[1];L.s=2;L.a=0;L.v=0;L.burn=0;const c=[[.10,.016,.055],[.22,.15,.05]],u=this.boss=this.unit('selA','sel',{hp:620,A:c[0],B:c[1],scale:1.1});u.boss=true;u.st='climb';u.L=L;u.p=.55;u.f.psi=this.siege.out+Math.PI;L.on.push(u);this.S.horn(1,-3);this.text('.big','Ο επικεφαλής της εφόδου',3200);this.safe(6);const f=u.f,s=this.siege;
     this.play([{d:4.4,f:t=>{const w=f.w.w?f.w.w(f.w.head):[f.x,f.y+1.6,f.z];this.look(s.P(23.1,-1.05+.95-t*.4,s.top+2.35),w,36);this.dof(hyp(w[1]-s.top-2.35,2),.7);}}],()=>{if(!this.film)this.setBow(false);});},
 };
